@@ -1,0 +1,331 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: #f5f1e8;
+    color: #24332b;
+}
+
+
+/* Main layout */
+
+.app {
+    min-height: 100vh;
+    display: flex;
+}
+
+
+/* ---------------- SIDEBAR ---------------- */
+
+.sidebar {
+    width: 230px;
+    min-height: 100vh;
+    background: #e8eee5;
+    padding: 30px 22px;
+
+    display: flex;
+    flex-direction: column;
+
+    border-right: 1px solid #d8dfd4;
+}
+
+
+/* Logo */
+
+.logo {
+    font-size: 21px;
+    font-weight: bold;
+    color: #294638;
+
+    display: flex;
+    align-items: center;
+    gap: 9px;
+
+    margin-bottom: 55px;
+}
+
+.logo span {
+    color: #c58b55;
+}
+
+
+/* Navigation */
+
+nav {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+nav a {
+    text-decoration: none;
+    color: #68766c;
+
+    padding: 12px 14px;
+    border-radius: 12px;
+
+    display: flex;
+    gap: 12px;
+    align-items: center;
+
+    font-size: 14px;
+
+    cursor: pointer;
+}
+
+nav a:hover {
+    background: #dce6da;
+    color: #294638;
+}
+
+nav .active {
+    background: #294638;
+    color: white;
+}
+
+
+/* Bottom quote */
+
+.sidebar-bottom {
+    margin-top: auto;
+    padding: 15px 5px;
+
+    font-size: 12px;
+    color: #89958b;
+    line-height: 1.7;
+}
+
+
+/* ---------------- MAIN ---------------- */
+
+.main {
+    flex: 1;
+    max-width: 1100px;
+    padding: 38px 55px;
+}
+
+
+/* Top bar */
+
+.topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+
+    margin-bottom: 30px;
+}
+
+.small-title {
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: #8c968d;
+    margin-bottom: 5px;
+}
+
+.topbar h1 {
+    font-size: 30px;
+    font-weight: 600;
+}
+
+
+/* Create button */
+
+.create-btn {
+    border: none;
+    background: #c58b55;
+    color: white;
+
+    padding: 12px 20px;
+
+    border-radius: 30px;
+
+    font-size: 14px;
+    font-weight: 600;
+
+    cursor: pointer;
+
+    box-shadow: 0 8px 20px rgba(197, 139, 85, 0.2);
+}
+
+.create-btn:hover {
+    transform: translateY(-2px);
+}
+
+
+/* ---------------- WELCOME ---------------- */
+
+.welcome {
+    background: #294638;
+    color: white;
+
+    border-radius: 22px;
+
+    padding: 30px 35px;
+
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+
+    margin-bottom: 35px;
+
+    overflow: hidden;
+}
+
+.hello {
+    color: #d6b991;
+    font-size: 13px;
+    margin-bottom: 8px;
+}
+
+.welcome h2 {
+    font-size: 25px;
+    margin-bottom: 8px;
+}
+
+.welcome p:last-child {
+    color: #b9c6bc;
+    font-size: 14px;
+}
+
+.travel-icon {
+    font-size: 65px;
+    opacity: 0.15;
+    transform: rotate(-15deg);
+}
+
+
+/* ---------------- TRIPS ---------------- */
+
+.section-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+
+    margin-bottom: 16px;
+}
+
+.section-heading h2 {
+    font-size: 18px;
+}
+
+.section-heading span {
+    font-size: 12px;
+    color: #89958b;
+}
+
+
+/* Trip card */
+
+.trip-card {
+    background: #fffdf8;
+
+    border: 1px solid #e6e1d6;
+
+    border-radius: 17px;
+
+    padding: 12px;
+
+    margin-bottom: 13px;
+
+    display: flex;
+    align-items: center;
+    gap: 18px;
+
+    transition: 0.25s;
+}
+
+.trip-card:hover {
+    transform: translateY(-3px);
+
+    box-shadow: 0 12px 30px rgba(50, 65, 55, 0.08);
+}
+
+
+/* Trip image */
+
+.trip-image {
+    width: 110px;
+    height: 80px;
+
+    border-radius: 12px;
+
+    background-size: cover;
+    background-position: center;
+}
+
+
+/*
+  Temporary images using gradients.
+  Later you can replace these with real
+  travel images.
+*/
+
+.goa {
+    background:
+            linear-gradient(
+                    135deg,
+                    #7fc6b1,
+                    #e8c88d
+            );
+}
+
+.munnar {
+    background:
+            linear-gradient(
+                    135deg,
+                    #5c8063,
+                    #b5c99a
+            );
+}
+
+.bangalore {
+    background:
+            linear-gradient(
+                    135deg,
+                    #c99562,
+                    #526b67
+            );
+}
+
+
+/* Trip information */
+
+.trip-info {
+    flex: 1;
+}
+
+.trip-info h3 {
+    font-size: 15px;
+    margin-bottom: 8px;
+}
+
+.trip-info p {
+    font-size: 12px;
+    color: #7d887f;
+
+    margin-bottom: 5px;
+}
+
+
+/* Arrow */
+
+.arrow {
+    width: 35px;
+    height: 35px;
+
+    border-radius: 50%;
+
+    background: #f0eee6;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    color: #53645a;
+
+    margin-right: 8px;
+}
