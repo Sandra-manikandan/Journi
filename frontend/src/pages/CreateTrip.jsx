@@ -2,77 +2,176 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 function CreateTrip() {
+
     const navigate = useNavigate();
 
-    const [tripName, setTripName] = useState("");
+    const [name, setName] = useState("");
+    const [destination, setDestination] = useState("");
     const [startDate, setStartDate] = useState("");
     const [endDate, setEndDate] = useState("");
-    const [description, setDescription] = useState("");
+    const [budget, setBudget] = useState("");
 
-    function handleSubmit(e) {
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState("");
+
+    const handleSubmit = async (e) => {
+
         e.preventDefault();
 
-        console.log("Trip Created:");
-        console.log({
-            tripName,
-            startDate,
-            endDate,
-            description,
-        });
+        setLoading(true);
+        setError("");
 
-        navigate("/trips/1");
-    }
+        const trip = {
+            name: name,
+            destination: destination,
+            startDate: startDate,
+            endDate: endDate,
+            budget: Number(budget)
+        };
+
+        try {
+
+            const response = await fetch(
+                "http://localhost:8080/api/trips",
+                {
+                    method: "POST",
+
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+
+                    body: JSON.stringify(trip)
+                }
+            );
+
+            if (!response.ok) {
+                throw new Error("Failed to create trip");
+            }
+
+            const data = await response.json();
+
+            console.log("Trip created:", data);
+
+            navigate("/trips");
+
+        } catch (error) {
+
+            console.error(error);
+
+            setError("Could not create trip. Please try again.");
+
+        } finally {
+
+            setLoading(false);
+
+        }
+    };
 
     return (
-        <div className="page">
-            <h1>Create Trip</h1>
+        <div className="create-page">
 
-            <form onSubmit={handleSubmit} className="trip-form">
+            <div className="form-container">
 
-                <label>Trip Name</label>
+                <div className="form-header">
+                    <p className="eyebrow">PLAN SOMETHING BEAUTIFUL</p>
 
-                <input
-                    type="text"
-                    placeholder="Goa Trip"
-                    value={tripName}
-                    onChange={(e) => setTripName(e.target.value)}
-                />
+                    <h1>Create a trip</h1>
 
-                <label>Start Date</label>
+                    <p>
+                        Add the basic details of your next adventure.
+                    </p>
+                </div>
 
-                <input
-                    type="date"
-                    value={startDate}
-                    onChange={(e) => setStartDate(e.target.value)}
-                />
+                {error && (
+                    <p className="error-message">
+                        {error}
+                    </p>
+                )}
 
-                <label>End Date</label>
+                <form onSubmit={handleSubmit}>
 
-                <input
-                    type="date"
-                    value={endDate}
-                    onChange={(e) => setEndDate(e.target.value)}
-                />
+                    <div className="form-group">
+                        <label>Trip name</label>
 
-                <label>Description</label>
+                        <input
+                            type="text"
+                            placeholder="Goa Trip"
+                            value={name}
+                            onChange={(e) => setName(e.target.value)}
+                            required
+                        />
+                    </div>
 
-                <textarea
-                    placeholder="Tell something about your trip..."
-                    value={description}
-                    onChange={(e) => setDescription(e.target.value)}
-                />
+                    <div className="form-group">
+                        <label>Destination</label>
 
-                <button type="submit" className="button">
-                    Create Trip
+                        <input
+                            type="text"
+                            placeholder="Goa, India"
+                            value={destination}
+                            onChange={(e) => setDestination(e.target.value)}
+                            required
+                        />
+                    </div>
+
+                    <div className="date-row">
+
+                        <div className="form-group">
+                            <label>Start date</label>
+
+                            <input
+                                type="date"
+                                value={startDate}
+                                onChange={(e) => setStartDate(e.target.value)}
+                                required
+                            />
+                        </div>
+
+                        <div className="form-group">
+                            <label>End date</label>
+
+                            <input
+                                type="date"
+                                value={endDate}
+                                onChange={(e) => setEndDate(e.target.value)}
+                                required
+                            />
+                        </div>
+
+                    </div>
+
+                    <div className="form-group">
+                        <label>Budget</label>
+
+                        <input
+                            type="number"
+                            placeholder="15000"
+                            value={budget}
+                            onChange={(e) => setBudget(e.target.value)}
+                            min="0"
+                            required
+                        />
+                    </div>
+
+                    <button
+                        type="submit"
+                        className="create-button"
+                        disabled={loading}
+                    >
+                        {loading ? "Creating..." : "Create Trip →"}
+                    </button>
+
+                </form>
+
+                <button
+                    className="back-button"
+                    onClick={() => navigate("/trips")}
+                >
+                    ← Back to My Trips
                 </button>
 
-            </form>
+            </div>
 
-            <br />
-
-            <Link to="/trips">
-                ← Back to My Trips
-            </Link>
         </div>
     );
 }

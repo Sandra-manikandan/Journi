@@ -1,7 +1,7 @@
 package com.example.journi.Controller;
 
 import com.example.journi.Model.Trip;
-import com.example.journi.Service.TripService;
+import com.example.journi.service.TripService;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -17,24 +17,13 @@ public class TripController {
         this.tripService = tripService;
     }
 
-    @GetMapping
-    public List<Trip> getAllTrips() {
-        return tripService.getAllTrips();
-    }
-
-    @GetMapping("/{id}")
-    public Trip getTripById(@PathVariable Long id) {
-        return tripService.getTripById(id);
-    }
-
     @PostMapping
     public Trip createTrip(@RequestBody Trip trip) {
         return tripService.createTrip(trip);
     }
 
-    @DeleteMapping("/{id}")
-    public String deleteTrip(@PathVariable Long id) {
-        tripService.deleteTrip(id);
-        return "Trip deleted successfully";
+    @GetMapping
+    public List<Trip> getAllTrips() {
+        return tripService.getAllTrips();
     }
 }

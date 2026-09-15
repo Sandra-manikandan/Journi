@@ -11,24 +11,27 @@ public class Trip {
     private Long id;
 
     private String name;
-    private String startDate;
-    private String endDate;
-    private String description;
 
+    private String destination;
+
+    private String startDate;
+
+    private String endDate;
+
+    private Float budget;
+
+    // Empty constructor
     public Trip() {
     }
 
-    public Trip(String name, String description, String startDate,
-                String endDate) {
-        this.name = name;
-        this.startDate = startDate;
-        this.endDate = endDate;
-        this.description = description;
-
-    }
+    // Getters and Setters
 
     public Long getId() {
         return id;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
     }
 
     public String getName() {
@@ -39,12 +42,12 @@ public class Trip {
         this.name = name;
     }
 
-    public String getdescription() {
-        return description;
+    public String getDestination() {
+        return destination;
     }
 
-    public void setdescription(String description) {
-        this.description = description;
+    public void setDestination(String destination) {
+        this.destination = destination;
     }
 
     public String getStartDate() {
@@ -63,6 +66,11 @@ public class Trip {
         this.endDate = endDate;
     }
 
+    public Float getBudget() {
+        return budget;
+    }
 
-
+    public void setBudget(Float budget) {
+        this.budget = budget;
+    }
 }

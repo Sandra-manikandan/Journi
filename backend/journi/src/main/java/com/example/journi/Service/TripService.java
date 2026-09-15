@@ -1,4 +1,4 @@
-package com.example.journi.Service;
+package com.example.journi.service;
 
 import com.example.journi.Model.Trip;
 import com.example.journi.Repository.TripRepository;
@@ -9,25 +9,17 @@ import java.util.List;
 @Service
 public class TripService {
 
-    private final TripRepository tripRepository;
+    private final TripRepository TripRepository;
 
     public TripService(TripRepository tripRepository) {
-        this.tripRepository = tripRepository;
-    }
-
-    public List<Trip> getAllTrips() {
-        return tripRepository.findAll();
-    }
-
-    public Trip getTripById(Long id) {
-        return tripRepository.findById(id).orElse(null);
+        this.TripRepository = tripRepository;
     }
 
     public Trip createTrip(Trip trip) {
-        return tripRepository.save(trip);
+        return TripRepository.save(trip);
     }
 
-    public void deleteTrip(Long id) {
-        tripRepository.deleteById(id);
+    public List<Trip> getAllTrips() {
+        return TripRepository.findAll();
     }
 }
