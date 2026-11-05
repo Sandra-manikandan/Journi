@@ -1,177 +1,77 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { tripsApi } from "../api/client";
+import PageHeader from "../components/PageHeader";
+import TripForm from "../components/TripForm";
+import { getErrorMessage } from "../utils/format";
 
 function CreateTrip() {
-
     const navigate = useNavigate();
-
-    const [name, setName] = useState("");
-    const [destination, setDestination] = useState("");
-    const [startDate, setStartDate] = useState("");
-    const [endDate, setEndDate] = useState("");
-    const [budget, setBudget] = useState("");
-
-    const [loading, setLoading] = useState(false);
+    const [saving, setSaving] = useState(false);
     const [error, setError] = useState("");
 
-    const handleSubmit = async (e) => {
-
-        e.preventDefault();
-
-        setLoading(true);
+    const handleSubmit = async (trip) => {
+        setSaving(true);
         setError("");
 
-        const trip = {
-            name: name,
-            destination: destination,
-            startDate: startDate,
-            endDate: endDate,
-            budget: Number(budget)
-        };
-
         try {
-
-            const response = await fetch(
-                "http://localhost:8080/api/trips",
-                {
-                    method: "POST",
-
-                    headers: {
-                        "Content-Type": "application/json"
-                    },
-
-                    body: JSON.stringify(trip)
-                }
-            );
-
-            if (!response.ok) {
-                throw new Error("Failed to create trip");
-            }
-
-            const data = await response.json();
-
-            console.log("Trip created:", data);
-
-            navigate("/trips");
-
-        } catch (error) {
-
-            console.error(error);
-
-            setError("Could not create trip. Please try again.");
-
+            const createdTrip = await tripsApi.create(trip);
+            navigate(`/trips/${createdTrip.id}`);
+        } catch (requestError) {
+            setError(getErrorMessage(requestError));
         } finally {
-
-            setLoading(false);
-
+            setSaving(false);
         }
     };
 
     return (
-        <div className="create-page">
+        <div className="form-page">
+            <PageHeader
+                eyebrow="PLAN SOMETHING BEAUTIFUL"
+                title="Create a trip"
+                subtitle="Add the basics now. You can fill in stays, places, food and expenses as the plan takes shape."
+                backTo="/trips"
+                backLabel="Back to My Trips"
+            />
 
-            <div className="form-container">
-
-                <div className="form-header">
-                    <p className="eyebrow">PLAN SOMETHING BEAUTIFUL</p>
-
-                    <h1>Create a trip</h1>
-
-                    <p>
-                        Add the basic details of your next adventure.
-                    </p>
+            <div className="form-layout">
+                <div className="form-card">
+                    <TripForm
+                        onSubmit={handleSubmit}
+                        submitting={saving}
+                        serverError={error}
+                        submitLabel="Create Trip →"
+                    />
                 </div>
 
-                {error && (
-                    <p className="error-message">
-                        {error}
+                <aside className="tips-card">
+                    <p className="eyebrow">A GOOD PLACE TO START</p>
+                    <h3>Build the trip one piece at a time</h3>
+
+                    <ul className="tips-list">
+                        <li>
+                            <span>01</span>
+                            Add your stay and booking details.
+                        </li>
+                        <li>
+                            <span>02</span>
+                            Collect the places you want to visit.
+                        </li>
+                        <li>
+                            <span>03</span>
+                            Note food stops and transport.
+                        </li>
+                        <li>
+                            <span>04</span>
+                            Track estimated vs actual expenses.
+                        </li>
+                    </ul>
+
+                    <p className="tips-note">
+                        Journi automatically totals everything for you.
                     </p>
-                )}
-
-                <form onSubmit={handleSubmit}>
-
-                    <div className="form-group">
-                        <label>Trip name</label>
-
-                        <input
-                            type="text"
-                            placeholder="Goa Trip"
-                            value={name}
-                            onChange={(e) => setName(e.target.value)}
-                            required
-                        />
-                    </div>
-
-                    <div className="form-group">
-                        <label>Destination</label>
-
-                        <input
-                            type="text"
-                            placeholder="Goa, India"
-                            value={destination}
-                            onChange={(e) => setDestination(e.target.value)}
-                            required
-                        />
-                    </div>
-
-                    <div className="date-row">
-
-                        <div className="form-group">
-                            <label>Start date</label>
-
-                            <input
-                                type="date"
-                                value={startDate}
-                                onChange={(e) => setStartDate(e.target.value)}
-                                required
-                            />
-                        </div>
-
-                        <div className="form-group">
-                            <label>End date</label>
-
-                            <input
-                                type="date"
-                                value={endDate}
-                                onChange={(e) => setEndDate(e.target.value)}
-                                required
-                            />
-                        </div>
-
-                    </div>
-
-                    <div className="form-group">
-                        <label>Budget</label>
-
-                        <input
-                            type="number"
-                            placeholder="15000"
-                            value={budget}
-                            onChange={(e) => setBudget(e.target.value)}
-                            min="0"
-                            required
-                        />
-                    </div>
-
-                    <button
-                        type="submit"
-                        className="create-button"
-                        disabled={loading}
-                    >
-                        {loading ? "Creating..." : "Create Trip →"}
-                    </button>
-
-                </form>
-
-                <button
-                    className="back-button"
-                    onClick={() => navigate("/trips")}
-                >
-                    ← Back to My Trips
-                </button>
-
+                </aside>
             </div>
-
         </div>
     );
 }

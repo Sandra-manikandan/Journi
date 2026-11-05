@@ -1,162 +1,159 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { tripsApi } from "../api/client";
+import ConfirmDialog from "../components/ConfirmDialog";
+import PageHeader from "../components/PageHeader";
+import TripCard from "../components/TripCard";
+import { EmptyState, ErrorBanner, Loading } from "../components/Feedback";
+import { getErrorMessage } from "../utils/format";
 
-function Trips() {
-
+function Trip() {
     const [trips, setTrips] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
+    const [search, setSearch] = useState("");
+    const [tripToDelete, setTripToDelete] = useState(null);
+    const [deleting, setDeleting] = useState(false);
+    const [actionError, setActionError] = useState("");
+
+    const loadTrips = useCallback(async () => {
+        setLoading(true);
+        setError("");
+
+        try {
+            const data = await tripsApi.list();
+            setTrips(Array.isArray(data) ? data : []);
+        } catch (requestError) {
+            setError(getErrorMessage(requestError));
+        } finally {
+            setLoading(false);
+        }
+    }, []);
 
     useEffect(() => {
+        loadTrips();
+    }, [loadTrips]);
 
-        fetch("http://localhost:8080/api/trips")
+    const visibleTrips = useMemo(() => {
+        const query = search.trim().toLowerCase();
 
-            .then((response) => {
-
-                if (!response.ok) {
-                    throw new Error("Failed to fetch trips");
+        return trips
+            .filter((trip) => {
+                if (!query) {
+                    return true;
                 }
 
-                return response.json();
+                return (
+                    (trip.name || "").toLowerCase().includes(query) ||
+                    (trip.destination || "").toLowerCase().includes(query)
+                );
             })
+            .sort((a, b) => (a.startDate || "").localeCompare(b.startDate || ""));
+    }, [trips, search]);
 
-            .then((data) => {
-                setTrips(data);
-            })
+    const handleDelete = async () => {
+        if (!tripToDelete) {
+            return;
+        }
 
-            .catch((error) => {
-                console.error(error);
-                setError("Could not load your trips.");
-            })
+        setDeleting(true);
+        setActionError("");
 
-            .finally(() => {
-                setLoading(false);
-            });
-
-    }, []);
+        try {
+            await tripsApi.remove(tripToDelete.id);
+            setTrips((current) => current.filter((trip) => trip.id !== tripToDelete.id));
+            setTripToDelete(null);
+        } catch (requestError) {
+            setActionError(getErrorMessage(requestError));
+        } finally {
+            setDeleting(false);
+        }
+    };
 
     return (
         <div className="trips-page">
-
-            <div className="trips-header">
-
-                <div>
-                    <p className="eyebrow">YOUR JOURNEYS</p>
-
-                    <h1>My Trips</h1>
-
-                    <p className="subtitle">
-                        Your adventures, all in one place.
-                    </p>
-                </div>
-
-                <Link
-                    to="/create-trip"
-                    className="create-trip-button"
-                >
-                    + New Trip
-                </Link>
-
-            </div>
-
-
-            {loading && (
-                <p className="status-message">
-                    Loading your trips...
-                </p>
-            )}
-
-
-            {error && (
-                <p className="error-message">
-                    {error}
-                </p>
-            )}
-
-
-            {!loading && !error && trips.length === 0 && (
-
-                <div className="empty-state">
-
-                    <div className="empty-icon">✦</div>
-
-                    <h2>No trips yet</h2>
-
-                    <p>
-                        Start planning your first adventure.
-                    </p>
-
-                    <Link
-                        to="/create-trip"
-                        className="create-trip-button"
-                    >
-                        Create your first trip
+            <PageHeader
+                eyebrow="YOUR JOURNEYS"
+                title="My Trips"
+                subtitle="Open a trip to manage its stay, places, food, transport, expenses and notes."
+                actions={
+                    <Link to="/create-trip" className="btn btn-primary">
+                        + Create Trip
                     </Link>
+                }
+            />
 
-                </div>
+            {actionError && <ErrorBanner message={actionError} />}
 
-            )}
+            {error && <ErrorBanner message={error} onRetry={loadTrips} />}
 
+            {loading && <Loading label="Loading your trips..." />}
 
-            <div className="trip-grid">
-
-                {trips.map((trip) => (
-
-                    <div className="trip-card" key={trip.id}>
-
-                        <div className="trip-card-top">
-
-                            <span className="trip-number">
-                                TRIP {trip.id}
-                            </span>
-
-                            <span className="trip-arrow">
-                                →
-                            </span>
-
-                        </div>
-
-                        <h2>{trip.name}</h2>
-
-                        <p className="destination">
-                            📍 {trip.destination}
-                        </p>
-
-                        <div className="trip-details">
-
-                            <div>
-                                <span>DATES</span>
-
-                                <strong>
-                                    {trip.startDate} — {trip.endDate}
-                                </strong>
-                            </div>
-
-                            <div>
-                                <span>BUDGET</span>
-
-                                <strong>
-                                    ₹{trip.budget}
-                                </strong>
-                            </div>
-
-                        </div>
-
+            {!loading && !error && trips.length > 0 && (
+                <div className="list-toolbar">
+                    <div className="search-box">
+                        <span aria-hidden="true">⌕</span>
+                        <input
+                            type="search"
+                            placeholder="Search by trip name or destination..."
+                            value={search}
+                            onChange={(event) => setSearch(event.target.value)}
+                            aria-label="Search trips"
+                        />
                     </div>
 
-                ))}
+                    <span className="list-count">
+                        {visibleTrips.length}{" "}
+                        {visibleTrips.length === 1 ? "trip" : "trips"}
+                    </span>
+                </div>
+            )}
 
-            </div>
+            {!loading && !error && trips.length === 0 && (
+                <EmptyState
+                    icon="🧭"
+                    title="No trips yet"
+                    message="Start planning your next adventure. Everything you add will live here."
+                    actionLabel="Create your first trip"
+                    actionTo="/create-trip"
+                />
+            )}
 
-            <Link
-                to="/"
-                className="home-link"
-            >
-                ← Back to Home
-            </Link>
+            {!loading && !error && trips.length > 0 && visibleTrips.length === 0 && (
+                <EmptyState
+                    icon="🔎"
+                    title="No matching trips"
+                    message="Try a different trip name or destination."
+                    actionLabel="Clear search"
+                    onAction={() => setSearch("")}
+                />
+            )}
 
+            {!loading && !error && visibleTrips.length > 0 && (
+                <div className="trip-grid">
+                    {visibleTrips.map((trip, index) => (
+                        <TripCard
+                            key={trip.id}
+                            trip={trip}
+                            index={index}
+                            onDelete={setTripToDelete}
+                        />
+                    ))}
+                </div>
+            )}
+
+            {tripToDelete && (
+                <ConfirmDialog
+                    title="Delete this trip?"
+                    message={`"${tripToDelete.name}" and all of its stays, places, food, transport, expenses and notes will be permanently deleted.`}
+                    confirmLabel="Delete trip"
+                    busy={deleting}
+                    onConfirm={handleDelete}
+                    onClose={() => setTripToDelete(null)}
+                />
+            )}
         </div>
     );
 }
 
-export default Trips;
+export default Trip;
