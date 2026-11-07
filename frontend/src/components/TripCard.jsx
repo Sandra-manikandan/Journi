@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import StarRating from "./StarRating";
 import { formatCurrency, formatDateRange, getDurationDays } from "../utils/format";
 
 const covers = ["🌴", "🏔️", "🏙️", "🏖️", "🌄", "🧭"];
@@ -6,9 +7,10 @@ const covers = ["🌴", "🏔️", "🏙️", "🏖️", "🌄", "🧭"];
 export default function TripCard({ trip, index = 0, onDelete }) {
     const cover = covers[index % covers.length];
     const duration = trip.durationDays ?? getDurationDays(trip.startDate, trip.endDate);
+    const completed = Boolean(trip.successful);
 
     return (
-        <article className="trip-card">
+        <article className={`trip-card${completed ? " is-complete" : ""}`}>
             <Link to={`/trips/${trip.id}`} className="trip-card-link">
                 <div className={`trip-card-cover cover-${(index % 6) + 1}`}>
                     <span className="trip-cover-emoji" aria-hidden="true">
@@ -20,13 +22,27 @@ export default function TripCard({ trip, index = 0, onDelete }) {
                 </div>
 
                 <div className="trip-card-body">
-                    <p className="trip-card-kicker">
-                        TRIP {String(index + 1).padStart(2, "0")}
-                    </p>
+                    <div className="trip-card-badges">
+                        <span
+                            className={`status-badge ${
+                                completed ? "status-complete" : "status-planned"
+                            }`}
+                        >
+                            {completed ? "Completed" : "Planned"}
+                        </span>
+
+                        {completed && trip.satisfaction ? (
+                            <StarRating value={trip.satisfaction} size="sm" readOnly />
+                        ) : null}
+                    </div>
 
                     <h3>{trip.name}</h3>
 
                     <p className="trip-card-destination">📍 {trip.destination}</p>
+
+                    {trip.partners && (
+                        <p className="trip-card-partners">👥 {trip.partners}</p>
+                    )}
 
                     <div className="trip-card-meta">
                         <span>{formatDateRange(trip.startDate, trip.endDate)}</span>
@@ -40,6 +56,15 @@ export default function TripCard({ trip, index = 0, onDelete }) {
                     <Link to={`/trips/${trip.id}`} className="btn btn-sm btn-outline">
                         View
                     </Link>
+
+                    {completed && (
+                        <Link
+                            to={`/trips/${trip.id}/journal`}
+                            className="btn btn-sm btn-journal"
+                        >
+                            Journal
+                        </Link>
+                    )}
 
                     <Link to={`/trips/${trip.id}/edit`} className="btn btn-sm btn-outline">
                         Edit

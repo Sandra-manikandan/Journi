@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import FormField from "./FormField";
+import StarRating from "./StarRating";
 
 function TripForm({
     initialData = {},
@@ -19,7 +20,10 @@ function TripForm({
             ? String(initialData.budget)
             : ""
     );
+    const [partners, setPartners] = useState(initialData.partners || "");
     const [description, setDescription] = useState(initialData.description || "");
+    const [successful, setSuccessful] = useState(Boolean(initialData.successful));
+    const [satisfaction, setSatisfaction] = useState(initialData.satisfaction || 0);
     const [validationError, setValidationError] = useState("");
 
     const handleSubmit = (event) => {
@@ -53,13 +57,21 @@ function TripForm({
             return;
         }
 
+        if (successful && !satisfaction) {
+            setValidationError("Choose a satisfaction level for this successful trip.");
+            return;
+        }
+
         onSubmit({
             name: name.trim(),
             destination: destination.trim(),
             startDate,
             endDate,
             budget: budgetValue,
-            description: description.trim()
+            partners: partners.trim() || null,
+            description: description.trim(),
+            successful,
+            satisfaction: successful ? satisfaction : null
         });
     };
 
@@ -71,70 +83,128 @@ function TripForm({
                 </div>
             )}
 
-            <FormField label="Trip name">
-                <input
-                    type="text"
-                    placeholder="Goa Trip"
-                    value={name}
-                    onChange={(event) => setName(event.target.value)}
-                    required
-                />
-            </FormField>
+            <section className="form-section">
+                <h3 className="form-section-title">The trip</h3>
 
-            <FormField label="Destination">
-                <input
-                    type="text"
-                    placeholder="Goa, India"
-                    value={destination}
-                    onChange={(event) => setDestination(event.target.value)}
-                    required
-                />
-            </FormField>
-
-            <div className="form-grid">
-                <FormField label="Start date">
+                <FormField label="Trip name">
                     <input
-                        type="date"
-                        value={startDate}
-                        onChange={(event) => setStartDate(event.target.value)}
+                        type="text"
+                        placeholder="Goa with friends"
+                        value={name}
+                        onChange={(event) => setName(event.target.value)}
                         required
                     />
                 </FormField>
 
-                <FormField label="End date">
+                <FormField label="Destination">
                     <input
-                        type="date"
-                        value={endDate}
-                        min={startDate || undefined}
-                        onChange={(event) => setEndDate(event.target.value)}
+                        type="text"
+                        placeholder="Goa, India"
+                        value={destination}
+                        onChange={(event) => setDestination(event.target.value)}
                         required
                     />
                 </FormField>
-            </div>
 
-            <FormField
-                label="Estimated budget (₹)"
-                hint="You can adjust this later as your plans change."
-            >
-                <input
-                    type="number"
-                    min="0"
-                    step="1"
-                    placeholder="15000"
-                    value={budget}
-                    onChange={(event) => setBudget(event.target.value)}
-                    required
-                />
-            </FormField>
+                <div className="form-grid">
+                    <FormField label="Start date">
+                        <input
+                            type="date"
+                            value={startDate}
+                            onChange={(event) => setStartDate(event.target.value)}
+                            required
+                        />
+                    </FormField>
 
-            <FormField label="Short description">
-                <textarea
-                    rows="4"
-                    placeholder="A 4-day trip with friends, exploring beaches and cafes."
-                    value={description}
-                    onChange={(event) => setDescription(event.target.value)}
-                />
-            </FormField>
+                    <FormField label="End date">
+                        <input
+                            type="date"
+                            value={endDate}
+                            min={startDate || undefined}
+                            onChange={(event) => setEndDate(event.target.value)}
+                            required
+                        />
+                    </FormField>
+                </div>
+            </section>
+
+            <section className="form-section">
+                <h3 className="form-section-title">People and money</h3>
+
+                <FormField
+                    label="Trip partners"
+                    hint="Optional. Separate names with commas."
+                >
+                    <input
+                        type="text"
+                        placeholder="Aarav, Meera, Sam"
+                        value={partners}
+                        onChange={(event) => setPartners(event.target.value)}
+                    />
+                </FormField>
+
+                <FormField
+                    label="Budget (₹)"
+                    hint="A rough total is enough — you can change it later."
+                >
+                    <input
+                        type="number"
+                        min="0"
+                        step="1"
+                        placeholder="15000"
+                        value={budget}
+                        onChange={(event) => setBudget(event.target.value)}
+                        required
+                    />
+                </FormField>
+            </section>
+
+            <section className="form-section">
+                <h3 className="form-section-title">A little context</h3>
+
+                <FormField label="Notes about this trip">
+                    <textarea
+                        rows="4"
+                        placeholder="Why this trip, who it's for, what you're looking forward to..."
+                        value={description}
+                        onChange={(event) => setDescription(event.target.value)}
+                    />
+                </FormField>
+            </section>
+
+            <section className="form-section">
+                <h3 className="form-section-title">How did it go?</h3>
+
+                <label className="checkbox-row">
+                    <input
+                        type="checkbox"
+                        checked={successful}
+                        onChange={(event) => setSuccessful(event.target.checked)}
+                    />
+
+                    <span>
+                        <strong>This trip was a success</strong>
+                        <small>
+                            Mark it complete to unlock the travel journal and rate
+                            the experience.
+                        </small>
+                    </span>
+                </label>
+
+                {successful && (
+                    <div className="rating-field">
+                        <span className="rating-label">Satisfaction level</span>
+                        <StarRating
+                            value={satisfaction}
+                            onChange={setSatisfaction}
+                            size="lg"
+                        />
+                        <span className="rating-value">
+                            {satisfaction ? `${satisfaction} / 5` : "Pick a rating"}
+                        </span>
+                    </div>
+                )}
+            </section>
 
             <div className="form-actions">
                 <Link to={cancelTo} className="btn btn-ghost">

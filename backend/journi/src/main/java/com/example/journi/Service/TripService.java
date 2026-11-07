@@ -3,9 +3,8 @@ package com.example.journi.service;
 import com.example.journi.Model.*;
 import com.example.journi.Repository.*;
 import com.example.journi.dto.TripSummary;
+import com.example.journi.dto.TripSuccessRequest;
 import com.example.journi.exception.BadRequestException;
-import com.example.journi.exception.ResourceNotFoundException;
-import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,6 +21,8 @@ public class TripService {
     private final TransportRepository transportRepository;
     private final ExpenseRepository expenseRepository;
     private final NoteRepository noteRepository;
+    private final JournalEntryRepository journalRepository;
+    private final TripAccessService tripAccessService;
 
     public TripService(
             TripRepository tripRepository,
@@ -30,7 +31,9 @@ public class TripService {
             FoodRepository foodRepository,
             TransportRepository transportRepository,
             ExpenseRepository expenseRepository,
-            NoteRepository noteRepository
+            NoteRepository noteRepository,
+            JournalEntryRepository journalRepository,
+            TripAccessService tripAccessService
     ) {
         this.tripRepository = tripRepository;
         this.stayRepository = stayRepository;
@@ -39,28 +42,37 @@ public class TripService {
         this.transportRepository = transportRepository;
         this.expenseRepository = expenseRepository;
         this.noteRepository = noteRepository;
+        this.journalRepository = journalRepository;
+        this.tripAccessService = tripAccessService;
     }
 
     @Transactional(readOnly = true)
-    public List<Trip> getAllTrips() {
-        return tripRepository.findAll(Sort.by(Sort.Direction.ASC, "startDate"));
+    public List<Trip> getTripsForUser(User user) {
+        return tripRepository.findByUserIdOrderByStartDateAsc(user.getId());
     }
 
     @Transactional(readOnly = true)
-    public Trip getTrip(Long id) {
-        return findTrip(id);
+    public Trip getTrip(Long id, User user) {
+        return tripAccessService.requireTrip(id, user);
     }
 
     @Transactional
-    public Trip createTrip(Trip trip) {
+    public Trip createTrip(Trip trip, User user) {
         validateDates(trip);
+
         trip.setId(null);
+        trip.setUser(user);
+
+        if (!trip.isSuccessful()) {
+            trip.setSatisfaction(null);
+        }
+
         return tripRepository.save(trip);
     }
 
     @Transactional
-    public Trip updateTrip(Long id, Trip payload) {
-        Trip trip = findTrip(id);
+    public Trip updateTrip(Long id, Trip payload, User user) {
+        Trip trip = tripAccessService.requireTrip(id, user);
         validateDates(payload);
 
         trip.setName(payload.getName());
@@ -69,19 +81,37 @@ public class TripService {
         trip.setEndDate(payload.getEndDate());
         trip.setDescription(payload.getDescription());
         trip.setBudget(payload.getBudget());
+        trip.setPartners(payload.getPartners());
+        trip.setSuccessful(payload.isSuccessful());
+
+        if (payload.isSuccessful()) {
+            trip.setSatisfaction(payload.getSatisfaction());
+        } else {
+            trip.setSatisfaction(null);
+        }
 
         return tripRepository.save(trip);
     }
 
     @Transactional
-    public void deleteTrip(Long id) {
-        Trip trip = findTrip(id);
+    public Trip setSuccess(Long id, TripSuccessRequest request, User user) {
+        Trip trip = tripAccessService.requireTrip(id, user);
+
+        trip.setSuccessful(request.successful());
+        trip.setSatisfaction(request.successful() ? request.satisfaction() : null);
+
+        return tripRepository.save(trip);
+    }
+
+    @Transactional
+    public void deleteTrip(Long id, User user) {
+        Trip trip = tripAccessService.requireTrip(id, user);
         tripRepository.delete(trip);
     }
 
     @Transactional(readOnly = true)
-    public TripSummary getSummary(Long id) {
-        Trip trip = findTrip(id);
+    public TripSummary getSummary(Long id, User user) {
+        Trip trip = tripAccessService.requireTrip(id, user);
 
         List<Stay> stays = stayRepository.findByTripIdOrderByIdAsc(id);
         List<Place> places = placeRepository.findByTripIdOrderByIdAsc(id);
@@ -129,6 +159,9 @@ public class TripService {
                 trip.getDescription(),
                 budget,
                 trip.getDurationDays(),
+                trip.getPartners(),
+                trip.isSuccessful(),
+                trip.getSatisfaction(),
                 stays.size(),
                 totalStayCost,
                 primaryStay,
@@ -139,16 +172,12 @@ public class TripService {
                 transports.size(),
                 notes.size(),
                 completedNotes,
+                (int) journalRepository.countByTripId(id),
                 totalEstimated,
                 totalActual,
                 budget.subtract(totalActual),
                 budget.subtract(totalEstimated)
         );
-    }
-
-    private Trip findTrip(Long id) {
-        return tripRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Trip not found with id " + id));
     }
 
     private void validateDates(Trip trip) {

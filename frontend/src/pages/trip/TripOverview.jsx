@@ -1,8 +1,13 @@
+import { useEffect, useState } from "react";
 import { Link, useOutletContext, useParams } from "react-router-dom";
+import { tripsApi } from "../../api/client";
+import StarRating from "../../components/StarRating";
+import { ErrorBanner } from "../../components/Feedback";
 import {
     formatCurrency,
     formatDate,
-    formatDateRange
+    formatDateRange,
+    getErrorMessage
 } from "../../utils/format";
 
 const sections = [
@@ -44,9 +49,27 @@ const sections = [
     }
 ];
 
+const journalSection = {
+    to: "journal",
+    icon: "📖",
+    title: "Journal",
+    description: "Dated diary entries from this successful trip."
+};
+
 function TripOverview() {
     const { id } = useParams();
-    const { summary } = useOutletContext();
+    const { summary, refreshSummary } = useOutletContext();
+
+    const [successful, setSuccessful] = useState(Boolean(summary.successful));
+    const [satisfaction, setSatisfaction] = useState(summary.satisfaction || 0);
+    const [savingStatus, setSavingStatus] = useState(false);
+    const [statusError, setStatusError] = useState("");
+    const [statusSaved, setStatusSaved] = useState(false);
+
+    useEffect(() => {
+        setSuccessful(Boolean(summary.successful));
+        setSatisfaction(summary.satisfaction || 0);
+    }, [summary.successful, summary.satisfaction]);
 
     const budget = Number(summary.budget || 0);
     const actual = Number(summary.totalActualExpenses || 0);
@@ -56,8 +79,131 @@ function TripOverview() {
     const estimatedPercent = budget > 0 ? Math.min((estimated / budget) * 100, 100) : 0;
     const overBudget = actual > budget;
 
+    const handleStatusSave = async () => {
+        setStatusError("");
+        setStatusSaved(false);
+
+        if (successful && !satisfaction) {
+            setStatusError("Pick a satisfaction level before saving.");
+            return;
+        }
+
+        setSavingStatus(true);
+
+        try {
+            await tripsApi.setSuccess(id, {
+                successful,
+                satisfaction: successful ? satisfaction : null
+            });
+            await refreshSummary();
+            setStatusSaved(true);
+        } catch (requestError) {
+            setStatusError(getErrorMessage(requestError));
+        } finally {
+            setSavingStatus(false);
+        }
+    };
+
+    const quickSections = successful
+        ? [...sections, journalSection]
+        : sections;
+
     return (
         <div className="overview-page">
+            <section className={`success-card${successful ? " is-success" : ""}`}>
+                <div className="success-card-head">
+                    <div>
+                        <p className="eyebrow">TRIP STATUS</p>
+                        <h2>Was this trip a success?</h2>
+                        <p>
+                            Mark it complete when you get back. A successful trip
+                            unlocks a dated travel journal and a satisfaction rating.
+                        </p>
+                    </div>
+
+                    <span
+                        className={`status-badge ${
+                            successful ? "status-complete" : "status-planned"
+                        }`}
+                    >
+                        {successful ? "Completed" : "Planned"}
+                    </span>
+                </div>
+
+                <label className="checkbox-row success-checkbox">
+                    <input
+                        type="checkbox"
+                        checked={successful}
+                        onChange={(event) => {
+                            setSuccessful(event.target.checked);
+                            setStatusSaved(false);
+                        }}
+                    />
+
+                    <span>
+                        <strong>Yes, this trip was a success</strong>
+                        <small>You can change this again at any time.</small>
+                    </span>
+                </label>
+
+                {successful && (
+                    <div className="success-rating">
+                        <div className="rating-field">
+                            <span className="rating-label">Satisfaction level</span>
+                            <StarRating
+                                value={satisfaction}
+                                onChange={(value) => {
+                                    setSatisfaction(value);
+                                    setStatusSaved(false);
+                                }}
+                                size="lg"
+                            />
+                            <span className="rating-value">
+                                {satisfaction ? `${satisfaction} / 5` : "Pick a rating"}
+                            </span>
+                        </div>
+
+                        <div className="journal-cta">
+                            <div>
+                                <strong>Travel journal</strong>
+                                <span>
+                                    {summary.journalCount}{" "}
+                                    {summary.journalCount === 1
+                                        ? "entry written"
+                                        : "entries written"}
+                                </span>
+                            </div>
+
+                            <Link
+                                to={`/trips/${id}/journal`}
+                                className="btn btn-secondary btn-sm"
+                            >
+                                Open journal →
+                            </Link>
+                        </div>
+                    </div>
+                )}
+
+                {statusError && <ErrorBanner message={statusError} />}
+
+                <div className="success-actions">
+                    <button
+                        type="button"
+                        className="btn btn-primary"
+                        onClick={handleStatusSave}
+                        disabled={savingStatus}
+                    >
+                        {savingStatus ? "Saving..." : "Save trip status"}
+                    </button>
+
+                    {statusSaved && (
+                        <span className="saved-note" role="status">
+                            Status saved.
+                        </span>
+                    )}
+                </div>
+            </section>
+
             <div className="overview-grid">
                 <section className="info-card">
                     <div className="card-heading">
@@ -75,6 +221,11 @@ function TripOverview() {
                         <div className="info-item">
                             <span>Destination</span>
                             <strong>{summary.destination}</strong>
+                        </div>
+
+                        <div className="info-item">
+                            <span>Partners</span>
+                            <strong>{summary.partners || "Solo trip"}</strong>
                         </div>
 
                         <div className="info-item">
@@ -96,23 +247,43 @@ function TripOverview() {
                         </div>
 
                         <div className="info-item">
-                            <span>Estimated budget</span>
+                            <span>Budget</span>
                             <strong>{formatCurrency(summary.budget)}</strong>
                         </div>
 
                         <div className="info-item">
-                            <span>Number of places</span>
-                            <strong>{summary.placeCount}</strong>
+                            <span>Status</span>
+                            <strong>{summary.successful ? "Completed" : "Planned"}</strong>
                         </div>
 
                         <div className="info-item">
-                            <span>Stay</span>
-                            <strong>{summary.primaryStay || "Not added yet"}</strong>
+                            <span>Satisfaction</span>
+                            <strong>
+                                {summary.successful && summary.satisfaction ? (
+                                    <span className="inline-rating">
+                                        <StarRating
+                                            value={summary.satisfaction}
+                                            size="sm"
+                                            readOnly
+                                        />
+                                        {summary.satisfaction} / 5
+                                    </span>
+                                ) : (
+                                    "Not rated"
+                                )}
+                            </strong>
+                        </div>
+
+                        <div className="info-item">
+                            <span>Journal entries</span>
+                            <strong>{summary.journalCount}</strong>
                         </div>
 
                         <div className="info-item">
                             <span>Dates</span>
-                            <strong>{formatDateRange(summary.startDate, summary.endDate)}</strong>
+                            <strong>
+                                {formatDateRange(summary.startDate, summary.endDate)}
+                            </strong>
                         </div>
                     </div>
 
@@ -198,7 +369,7 @@ function TripOverview() {
             </div>
 
             <div className="quick-grid">
-                {sections.map((section) => (
+                {quickSections.map((section) => (
                     <Link
                         key={section.to}
                         to={`/trips/${id}/${section.to}`}

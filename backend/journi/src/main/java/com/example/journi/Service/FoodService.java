@@ -2,8 +2,8 @@ package com.example.journi.service;
 
 import com.example.journi.Model.Food;
 import com.example.journi.Model.Trip;
+import com.example.journi.Model.User;
 import com.example.journi.Repository.FoodRepository;
-import com.example.journi.Repository.TripRepository;
 import com.example.journi.exception.ResourceNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -14,30 +14,31 @@ import java.util.List;
 public class FoodService {
 
     private final FoodRepository foodRepository;
-    private final TripRepository tripRepository;
+    private final TripAccessService tripAccessService;
 
-    public FoodService(FoodRepository foodRepository, TripRepository tripRepository) {
+    public FoodService(FoodRepository foodRepository, TripAccessService tripAccessService) {
         this.foodRepository = foodRepository;
-        this.tripRepository = tripRepository;
+        this.tripAccessService = tripAccessService;
     }
 
     @Transactional(readOnly = true)
-    public List<Food> getByTrip(Long tripId) {
-        requireTrip(tripId);
+    public List<Food> getByTrip(Long tripId, User user) {
+        tripAccessService.requireTrip(tripId, user);
         return foodRepository.findByTripIdOrderByIdAsc(tripId);
     }
 
     @Transactional
-    public Food create(Long tripId, Food payload) {
-        Trip trip = requireTrip(tripId);
+    public Food create(Long tripId, Food payload, User user) {
+        Trip trip = tripAccessService.requireTrip(tripId, user);
         payload.setId(null);
         payload.setTrip(trip);
         return foodRepository.save(payload);
     }
 
     @Transactional
-    public Food update(Long id, Food payload) {
+    public Food update(Long id, Food payload, User user) {
         Food food = findFood(id);
+        tripAccessService.requireTrip(food.getTrip().getId(), user);
 
         food.setName(payload.getName());
         food.setLocation(payload.getLocation());
@@ -49,18 +50,14 @@ public class FoodService {
     }
 
     @Transactional
-    public void delete(Long id) {
+    public void delete(Long id, User user) {
         Food food = findFood(id);
+        tripAccessService.requireTrip(food.getTrip().getId(), user);
         foodRepository.delete(food);
     }
 
     private Food findFood(Long id) {
         return foodRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Food entry not found with id " + id));
-    }
-
-    private Trip requireTrip(Long tripId) {
-        return tripRepository.findById(tripId)
-                .orElseThrow(() -> new ResourceNotFoundException("Trip not found with id " + tripId));
     }
 }

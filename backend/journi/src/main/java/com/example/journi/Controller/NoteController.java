@@ -1,6 +1,8 @@
 package com.example.journi.Controller;
 
 import com.example.journi.Model.Note;
+import com.example.journi.Model.User;
+import com.example.journi.config.CurrentUser;
 import com.example.journi.service.NoteService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -18,24 +20,32 @@ public class NoteController {
     }
 
     @GetMapping("/api/trips/{tripId}/notes")
-    public List<Note> getNotes(@PathVariable Long tripId) {
-        return noteService.getByTrip(tripId);
+    public List<Note> getNotes(@PathVariable Long tripId, @CurrentUser User user) {
+        return noteService.getByTrip(tripId, user);
     }
 
     @PostMapping("/api/trips/{tripId}/notes")
     @ResponseStatus(HttpStatus.CREATED)
-    public Note createNote(@PathVariable Long tripId, @Valid @RequestBody Note note) {
-        return noteService.create(tripId, note);
+    public Note createNote(
+            @PathVariable Long tripId,
+            @Valid @RequestBody Note note,
+            @CurrentUser User user
+    ) {
+        return noteService.create(tripId, note, user);
     }
 
     @PutMapping("/api/notes/{id}")
-    public Note updateNote(@PathVariable Long id, @Valid @RequestBody Note note) {
-        return noteService.update(id, note);
+    public Note updateNote(
+            @PathVariable Long id,
+            @Valid @RequestBody Note note,
+            @CurrentUser User user
+    ) {
+        return noteService.update(id, note, user);
     }
 
     @DeleteMapping("/api/notes/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deleteNote(@PathVariable Long id) {
-        noteService.delete(id);
+    public void deleteNote(@PathVariable Long id, @CurrentUser User user) {
+        noteService.delete(id, user);
     }
 }

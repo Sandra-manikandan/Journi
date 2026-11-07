@@ -9,6 +9,7 @@ import {
 import { tripsApi } from "../api/client";
 import ConfirmDialog from "../components/ConfirmDialog";
 import PageHeader from "../components/PageHeader";
+import StarRating from "../components/StarRating";
 import { ErrorBanner, Loading } from "../components/Feedback";
 import {
     formatCurrency,
@@ -16,7 +17,7 @@ import {
     getErrorMessage
 } from "../utils/format";
 
-const tabs = [
+const baseTabs = [
     { to: "", label: "Overview", icon: "◇", end: true },
     { to: "stay", label: "Stay", icon: "🛏" },
     { to: "places", label: "Places", icon: "📍" },
@@ -37,8 +38,10 @@ function TripDetails() {
     const [deleting, setDeleting] = useState(false);
     const [deleteError, setDeleteError] = useState("");
 
-    const loadSummary = useCallback(async () => {
-        setLoading(true);
+    const loadSummary = useCallback(async (showLoader = true) => {
+        if (showLoader) {
+            setLoading(true);
+        }
         setError("");
 
         try {
@@ -47,7 +50,9 @@ function TripDetails() {
         } catch (requestError) {
             setError(getErrorMessage(requestError));
         } finally {
-            setLoading(false);
+            if (showLoader) {
+                setLoading(false);
+            }
         }
     }, [id]);
 
@@ -79,23 +84,49 @@ function TripDetails() {
                     eyebrow="TRIP"
                     title="We couldn't open this trip"
                     backTo="/trips"
-                    backLabel="Back to My Trips"
+                    backLabel="Back to my trips"
                 />
                 <ErrorBanner message={error || "Trip not found."} onRetry={loadSummary} />
             </div>
         );
     }
 
+    const tabs = summary.successful
+        ? [...baseTabs, { to: "journal", label: "Journal", icon: "📖" }]
+        : baseTabs;
+
     return (
         <div className="trip-details-page">
             <Link to="/trips" className="breadcrumb trip-breadcrumb">
-                ← Back to My Trips
+                ← Back to my trips
             </Link>
 
             <section className="trip-hero">
                 <div className="trip-hero-top">
                     <div>
-                        <p className="eyebrow eyebrow-light">YOUR TRIP</p>
+                        <div className="trip-hero-badges">
+                            <span
+                                className={`status-badge ${
+                                    summary.successful
+                                        ? "status-complete"
+                                        : "status-planned"
+                                }`}
+                            >
+                                {summary.successful ? "Completed trip" : "Planned trip"}
+                            </span>
+
+                            {summary.successful && summary.satisfaction ? (
+                                <span className="trip-hero-rating">
+                                    <StarRating
+                                        value={summary.satisfaction}
+                                        size="sm"
+                                        readOnly
+                                    />
+                                    <span>{summary.satisfaction} / 5</span>
+                                </span>
+                            ) : null}
+                        </div>
+
                         <h1>{summary.name}</h1>
 
                         <p className="trip-hero-meta">
@@ -109,12 +140,25 @@ function TripDetails() {
                             </span>
                         </p>
 
+                        {summary.partners && (
+                            <p className="trip-hero-partners">👥 {summary.partners}</p>
+                        )}
+
                         {summary.description && (
                             <p className="trip-hero-description">{summary.description}</p>
                         )}
                     </div>
 
                     <div className="trip-hero-actions">
+                        {summary.successful && (
+                            <Link
+                                to={`/trips/${id}/journal`}
+                                className="btn btn-hero-ghost"
+                            >
+                                Open journal
+                            </Link>
+                        )}
+
                         <Link
                             to={`/trips/${id}/edit`}
                             className="btn btn-hero-ghost"
@@ -138,8 +182,8 @@ function TripDetails() {
                         <strong>{formatCurrency(summary.budget)}</strong>
                     </div>
                     <div>
-                        <span>Stay</span>
-                        <strong>{summary.primaryStay || "Not added"}</strong>
+                        <span>Partners</span>
+                        <strong>{summary.partners || "Solo trip"}</strong>
                     </div>
                     <div>
                         <span>Places</span>
@@ -170,12 +214,17 @@ function TripDetails() {
                 ))}
             </nav>
 
-            <Outlet context={{ summary, refreshSummary: loadSummary }} />
+            <Outlet
+                context={{
+                    summary,
+                    refreshSummary: () => loadSummary(false)
+                }}
+            />
 
             {confirmDelete && (
                 <ConfirmDialog
                     title="Delete this trip?"
-                    message={`"${summary.name}" and every detail inside it will be permanently deleted. This cannot be undone.`}
+                    message={`"${summary.name}" and everything inside it — including its journal — will be permanently deleted. This cannot be undone.`}
                     confirmLabel="Delete trip"
                     busy={deleting}
                     onConfirm={handleDelete}

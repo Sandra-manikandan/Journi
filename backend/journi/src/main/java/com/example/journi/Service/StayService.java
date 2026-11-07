@@ -2,8 +2,8 @@ package com.example.journi.service;
 
 import com.example.journi.Model.Stay;
 import com.example.journi.Model.Trip;
+import com.example.journi.Model.User;
 import com.example.journi.Repository.StayRepository;
-import com.example.journi.Repository.TripRepository;
 import com.example.journi.exception.BadRequestException;
 import com.example.journi.exception.ResourceNotFoundException;
 import org.springframework.stereotype.Service;
@@ -15,22 +15,22 @@ import java.util.List;
 public class StayService {
 
     private final StayRepository stayRepository;
-    private final TripRepository tripRepository;
+    private final TripAccessService tripAccessService;
 
-    public StayService(StayRepository stayRepository, TripRepository tripRepository) {
+    public StayService(StayRepository stayRepository, TripAccessService tripAccessService) {
         this.stayRepository = stayRepository;
-        this.tripRepository = tripRepository;
+        this.tripAccessService = tripAccessService;
     }
 
     @Transactional(readOnly = true)
-    public List<Stay> getByTrip(Long tripId) {
-        requireTrip(tripId);
+    public List<Stay> getByTrip(Long tripId, User user) {
+        tripAccessService.requireTrip(tripId, user);
         return stayRepository.findByTripIdOrderByIdAsc(tripId);
     }
 
     @Transactional
-    public Stay create(Long tripId, Stay payload) {
-        Trip trip = requireTrip(tripId);
+    public Stay create(Long tripId, Stay payload, User user) {
+        Trip trip = tripAccessService.requireTrip(tripId, user);
         validateDates(payload);
 
         payload.setId(null);
@@ -39,8 +39,9 @@ public class StayService {
     }
 
     @Transactional
-    public Stay update(Long id, Stay payload) {
+    public Stay update(Long id, Stay payload, User user) {
         Stay stay = findStay(id);
+        tripAccessService.requireTrip(stay.getTrip().getId(), user);
         validateDates(payload);
 
         stay.setName(payload.getName());
@@ -56,19 +57,15 @@ public class StayService {
     }
 
     @Transactional
-    public void delete(Long id) {
+    public void delete(Long id, User user) {
         Stay stay = findStay(id);
+        tripAccessService.requireTrip(stay.getTrip().getId(), user);
         stayRepository.delete(stay);
     }
 
     private Stay findStay(Long id) {
         return stayRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Stay not found with id " + id));
-    }
-
-    private Trip requireTrip(Long tripId) {
-        return tripRepository.findById(tripId)
-                .orElseThrow(() -> new ResourceNotFoundException("Trip not found with id " + tripId));
     }
 
     private void validateDates(Stay stay) {

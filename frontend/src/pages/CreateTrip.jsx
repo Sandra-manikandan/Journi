@@ -27,11 +27,11 @@ function CreateTrip() {
     return (
         <div className="form-page">
             <PageHeader
-                eyebrow="PLAN SOMETHING BEAUTIFUL"
-                title="Create a trip"
-                subtitle="Add the basics now. You can fill in stays, places, food and expenses as the plan takes shape."
+                eyebrow="PLAN A TRIP"
+                title="New trip"
+                subtitle="Add the essentials now. You can fill in stays, places, food, transport, expenses and notes as the plan takes shape."
                 backTo="/trips"
-                backLabel="Back to My Trips"
+                backLabel="Back to my trips"
             />
 
             <div className="form-layout">
@@ -40,12 +40,12 @@ function CreateTrip() {
                         onSubmit={handleSubmit}
                         submitting={saving}
                         serverError={error}
-                        submitLabel="Create Trip →"
+                        submitLabel="Create trip"
                     />
                 </div>
 
                 <aside className="tips-card">
-                    <p className="eyebrow">A GOOD PLACE TO START</p>
+                    <p className="eyebrow">AFTER YOU CREATE IT</p>
                     <h3>Build the trip one piece at a time</h3>
 
                     <ul className="tips-list">
@@ -63,12 +63,12 @@ function CreateTrip() {
                         </li>
                         <li>
                             <span>04</span>
-                            Track estimated vs actual expenses.
+                            Mark it a success later to open its journal.
                         </li>
                     </ul>
 
                     <p className="tips-note">
-                        Journi automatically totals everything for you.
+                        Journi keeps each account&apos;s trips completely separate.
                     </p>
                 </aside>
             </div>

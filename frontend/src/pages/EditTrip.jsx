@@ -53,7 +53,7 @@ function EditTrip() {
             <PageHeader
                 eyebrow="EDIT TRIP"
                 title={trip?.name || "Edit trip"}
-                subtitle="Update the core details of this journey."
+                subtitle="Update the details, or mark the trip as a success to unlock its journal."
                 backTo={`/trips/${id}`}
                 backLabel="Back to trip"
             />
@@ -77,10 +77,11 @@ function EditTrip() {
 
                     <aside className="tips-card tips-card-danger">
                         <p className="eyebrow">A SMALL NOTE</p>
-                        <h3>Changing dates won't delete your plans</h3>
+                        <h3>Changing details won't erase your plans</h3>
                         <p className="tips-note">
-                            Stays, places and expenses stay attached to the trip if you
-                            change the name, dates or budget.
+                            Stays, places, food, transport and expenses stay attached
+                            to the trip when you change its name, dates, partners or
+                            budget. Journal entries stay too.
                         </p>
                     </aside>
                 </div>

@@ -1,12 +1,32 @@
 const BASE_URL = (import.meta.env.VITE_API_URL || "http://localhost:8080/api").replace(/\/$/, "");
 
+const TOKEN_KEY = "journi_token";
+
+export function getToken() {
+    return localStorage.getItem(TOKEN_KEY);
+}
+
+export function setToken(token) {
+    if (token) {
+        localStorage.setItem(TOKEN_KEY, token);
+    } else {
+        localStorage.removeItem(TOKEN_KEY);
+    }
+}
+
+export function clearToken() {
+    localStorage.removeItem(TOKEN_KEY);
+}
+
 async function request(path, options = {}) {
     const { headers, ...rest } = options;
+    const token = getToken();
 
     const response = await fetch(`${BASE_URL}${path}`, {
         ...rest,
         headers: {
             "Content-Type": "application/json",
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
             ...(headers || {})
         }
     });
@@ -27,6 +47,13 @@ async function request(path, options = {}) {
     }
 
     if (!response.ok) {
+        const isAuthAttempt = path === "/auth/login" || path === "/auth/signup";
+
+        if (response.status === 401 && !isAuthAttempt) {
+            clearToken();
+            window.dispatchEvent(new Event("journi:unauthorized"));
+        }
+
         const error = new Error(
             data?.message || `Something went wrong (${response.status}).`
         );
@@ -63,6 +90,27 @@ function createSectionApi(path, itemPath) {
     };
 }
 
+export const authApi = {
+    signup: (payload) =>
+        request("/auth/signup", {
+            method: "POST",
+            body: JSON.stringify(payload)
+        }),
+
+    login: (payload) =>
+        request("/auth/login", {
+            method: "POST",
+            body: JSON.stringify(payload)
+        }),
+
+    logout: () =>
+        request("/auth/logout", {
+            method: "POST"
+        }),
+
+    me: () => request("/auth/me")
+};
+
 export const tripsApi = {
     list: () => request("/trips"),
     get: (id) => request(`/trips/${id}`),
@@ -80,6 +128,12 @@ export const tripsApi = {
             body: JSON.stringify(payload)
         }),
 
+    setSuccess: (id, payload) =>
+        request(`/trips/${id}/success`, {
+            method: "PATCH",
+            body: JSON.stringify(payload)
+        }),
+
     remove: (id) =>
         request(`/trips/${id}`, {
             method: "DELETE"
@@ -92,5 +146,6 @@ export const foodApi = createSectionApi("food", "food");
 export const transportApi = createSectionApi("transport", "transport");
 export const expensesApi = createSectionApi("expenses", "expenses");
 export const notesApi = createSectionApi("notes", "notes");
+export const journalApi = createSectionApi("journal", "journal");
 
 export { BASE_URL };

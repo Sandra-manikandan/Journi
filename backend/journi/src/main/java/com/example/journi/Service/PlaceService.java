@@ -2,8 +2,8 @@ package com.example.journi.service;
 
 import com.example.journi.Model.Place;
 import com.example.journi.Model.Trip;
+import com.example.journi.Model.User;
 import com.example.journi.Repository.PlaceRepository;
-import com.example.journi.Repository.TripRepository;
 import com.example.journi.exception.BadRequestException;
 import com.example.journi.exception.ResourceNotFoundException;
 import org.springframework.stereotype.Service;
@@ -15,22 +15,22 @@ import java.util.List;
 public class PlaceService {
 
     private final PlaceRepository placeRepository;
-    private final TripRepository tripRepository;
+    private final TripAccessService tripAccessService;
 
-    public PlaceService(PlaceRepository placeRepository, TripRepository tripRepository) {
+    public PlaceService(PlaceRepository placeRepository, TripAccessService tripAccessService) {
         this.placeRepository = placeRepository;
-        this.tripRepository = tripRepository;
+        this.tripAccessService = tripAccessService;
     }
 
     @Transactional(readOnly = true)
-    public List<Place> getByTrip(Long tripId) {
-        requireTrip(tripId);
+    public List<Place> getByTrip(Long tripId, User user) {
+        tripAccessService.requireTrip(tripId, user);
         return placeRepository.findByTripIdOrderByIdAsc(tripId);
     }
 
     @Transactional
-    public Place create(Long tripId, Place payload) {
-        Trip trip = requireTrip(tripId);
+    public Place create(Long tripId, Place payload, User user) {
+        Trip trip = tripAccessService.requireTrip(tripId, user);
         normalizeStatus(payload);
 
         payload.setId(null);
@@ -39,8 +39,9 @@ public class PlaceService {
     }
 
     @Transactional
-    public Place update(Long id, Place payload) {
+    public Place update(Long id, Place payload, User user) {
         Place place = findPlace(id);
+        tripAccessService.requireTrip(place.getTrip().getId(), user);
         normalizeStatus(payload);
 
         place.setName(payload.getName());
@@ -56,19 +57,15 @@ public class PlaceService {
     }
 
     @Transactional
-    public void delete(Long id) {
+    public void delete(Long id, User user) {
         Place place = findPlace(id);
+        tripAccessService.requireTrip(place.getTrip().getId(), user);
         placeRepository.delete(place);
     }
 
     private Place findPlace(Long id) {
         return placeRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Place not found with id " + id));
-    }
-
-    private Trip requireTrip(Long tripId) {
-        return tripRepository.findById(tripId)
-                .orElseThrow(() -> new ResourceNotFoundException("Trip not found with id " + tripId));
     }
 
     private void normalizeStatus(Place place) {
